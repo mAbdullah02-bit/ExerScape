@@ -1,0 +1,41 @@
+name: exerscape
+description: "ExerScape - VR Cycling Fitness Companion App"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Fonts
+  google_fonts: ^6.2.1
+
+  # State management
+  provider: ^6.1.2
+
+  # Charts
+  fl_chart: ^0.69.0
+
+  # Icons
+  flutter_svg: ^2.0.10+1
+
+  # Date formatting
+  intl: ^0.19.0
+
+  # Navigation
+  go_router: ^14.2.0
+
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
