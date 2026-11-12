@@ -1,19 +1,52 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../providers/app_provider.dart';
 import '../../core/app_colors.dart';
-import '../../widgets/common/page_header.dart';
-import '../../widgets/common/segmented_tabs.dart';
+import '../../core/app_dimens.dart';
+import '../../core/app_text_styles.dart';
+import '../../core/formatters.dart';
+import '../../models/analytics_data.dart';
+import '../../models/session_details.dart';
+import '../../providers/app_provider.dart';
+import '../../widgets/charts/intensity_stacked_bar.dart';
 import '../../widgets/charts/trend_line_chart.dart';
-import '../../models/workout_session.dart';
+import '../../widgets/charts/weekly_bar_chart.dart';
+import '../../widgets/common/legend_item.dart';
+import '../../widgets/common/loading_view.dart';
+import '../../widgets/common/page_header.dart';
+import '../../widgets/common/pill_label.dart';
+import '../../widgets/common/section_card.dart';
+import '../../widgets/common/segmented_tabs.dart';
 
 class AnalyticsScreen extends StatelessWidget {
   const AnalyticsScreen({super.key});
 
+  /// Analytics points use bucket index as x so empty buckets keep spacing.
+  static List<TimeSeriesPoint> _series(
+      List<AnalyticsDataPoint> points, List<AnalyticsDataPoint> buckets,
+      [double Function(double)? convert]) {
+    final index = {
+      for (var i = 0; i < buckets.length; i++) buckets[i].date: i.toDouble()
+    };
+    return points
+        .map((p) => TimeSeriesPoint(
+            index[p.date] ?? 0, convert == null ? p.value : convert(p.value)))
+        .toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<AppProvider>();
-    final analytics = provider.analytics;
+    if (provider.isLoading) {
+      return const Scaffold(
+          backgroundColor: AppColors.background, body: LoadingView());
+    }
+    final a = provider.analytics;
+    final range = AnalyticsRange.fromLabel(provider.analyticsRange);
+    final buckets = a.distanceTrend;
+    final change = a.distanceChangePercent;
+    final up = (change ?? 0) >= 0;
+    const pad = EdgeInsets.symmetric(horizontal: AppDimens.pagePadding);
+    const gap = SizedBox(height: 14);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -23,288 +56,217 @@ class AnalyticsScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              PageHeader(
+              const PageHeader(
                 title: 'Analytics',
                 subtitle: 'Long-term performance insights',
               ),
               const SizedBox(height: 20),
-
-              // Range filter
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: SegmentedTabs(
-                  tabs: const ['Week', 'Month', '3 Months', 'Year'],
-                  selected: 'Week',
-                  onChanged: (_) {},
+                padding: pad,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SegmentedTabs(
+                    tabs: AnalyticsRange.values.map((r) => r.label).toList(),
+                    selected: provider.analyticsRange,
+                    onChanged: provider.setAnalyticsRange,
+                  ),
                 ),
               ),
               const SizedBox(height: 20),
 
-              // Distance hero card
+              // Distance hero
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: _AnalyticsCard(
+                padding: pad,
+                child: SectionCard(
                   title: 'Total distance',
-                  subtitle: 'vs previous period',
+                  subtitle: change == null ? null : 'vs previous period',
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Text(
-                            '${analytics.totalDistanceKm}',
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 36,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -1,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          const Padding(
-                            padding: EdgeInsets.only(bottom: 6),
-                            child: Text(
-                              'km',
-                              style: TextStyle(
-                                color: AppColors.textMuted,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w500,
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                provider
+                                    .distanceValue(a.totalDistanceKm)
+                                    .toStringAsFixed(1),
+                                style: AppTextStyles.metricHero,
                               ),
                             ),
                           ),
-                          const Spacer(),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: AppColors.successGreenSoft,
-                              borderRadius: BorderRadius.circular(99),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.arrow_upward_rounded,
-                                    color: AppColors.successGreen, size: 13),
-                                const SizedBox(width: 3),
-                                Text(
-                                  '+${analytics.distanceChangePercent.toStringAsFixed(1)}%',
-                                  style: const TextStyle(
-                                    color: AppColors.successGreen,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          const SizedBox(width: 6),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Text(provider.distanceUnit,
+                                style: AppTextStyles.bodyLarge
+                                    .copyWith(fontWeight: FontWeight.w500)),
                           ),
+                          const Spacer(),
+                          const SizedBox(width: 8),
+                          if (change != null)
+                            PillLabel(
+                              text: Formatters.signedPercent(change),
+                              icon: up
+                                  ? Icons.arrow_upward_rounded
+                                  : Icons.arrow_downward_rounded,
+                              color: up
+                                  ? AppColors.successGreen
+                                  : AppColors.intensityHigh,
+                              fontSize: 12,
+                            ),
                         ],
                       ),
                       const SizedBox(height: 16),
-                      TrendLineChart(
-                        data: analytics.distanceTrend
-                            .asMap()
-                            .entries
-                            .map((e) => TimeSeriesPoint(
-                                e.key.toDouble(), e.value.value))
+                      WeeklyBarChart(
+                        distances: buckets
+                            .map((p) => provider.distanceValue(p.value))
                             .toList(),
-                        lineColor: AppColors.accent,
+                        labels: a.bucketLabels,
+                        highlightIndex: buckets.length - 1,
+                        valueLabel: (v) =>
+                            '${v.toStringAsFixed(1)} ${provider.distanceUnit}',
                       ),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
+              gap,
 
-              // Workout frequency + active time row
+              // Frequency + active time
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: pad,
                 child: Row(
                   children: [
                     Expanded(
-                      child: _AnalyticsCard(
-                        title: 'Workout frequency',
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              analytics.workoutsPerWeek.toStringAsFixed(1),
-                              style: const TextStyle(
-                                color: AppColors.textPrimary,
-                                fontSize: 28,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: -0.5,
-                              ),
-                            ),
-                            const Text(
-                              'per week',
-                              style: TextStyle(
-                                color: AppColors.textMuted,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
+                      child: SectionCard(
+                        title: 'Workouts',
+                        child: _BigNumber(
+                          value: a.workoutsPerWeek.toStringAsFixed(1),
+                          caption: 'per week • ${a.sessionCount} total',
                         ),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: _AnalyticsCard(
+                      child: SectionCard(
                         title: 'Active time',
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${analytics.totalActiveHours.toStringAsFixed(0)}h ${((analytics.totalActiveHours % 1) * 60).toStringAsFixed(0)}m',
-                              style: const TextStyle(
-                                color: AppColors.textPrimary,
-                                fontSize: 24,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: -0.5,
-                              ),
-                            ),
-                            const Text(
-                              'this week',
-                              style: TextStyle(
-                                color: AppColors.textMuted,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
+                        child: _BigNumber(
+                          value: Formatters.fromHours(a.totalActiveHours),
+                          caption: 'this ${range.label.toLowerCase()}',
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
+              gap,
+
+              // Duration trend
+              Padding(
+                padding: pad,
+                child: SectionCard(
+                  title: 'Workout duration',
+                  subtitle: 'minutes ${range.bucketLabel}',
+                  child: WeeklyBarChart(
+                    distances:
+                        a.durationTrendMinutes.map((p) => p.value).toList(),
+                    labels: a.bucketLabels,
+                    highlightIndex: a.durationTrendMinutes.length - 1,
+                    valueLabel: (v) => '${v.round()} min',
+                    height: 110,
+                  ),
+                ),
+              ),
+              gap,
 
               // Speed trends
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: _AnalyticsCard(
+                padding: pad,
+                child: SectionCard(
                   title: 'Speed trends',
-                  subtitle: 'Avg vs Max speed',
+                  subtitle: 'Avg vs Max (${provider.speedUnit})',
                   child: Column(
                     children: [
-                      // Legend
-                      Row(
-                        children: [
-                          _Legend('Avg Speed', AppColors.accent),
-                          const SizedBox(width: 16),
-                          _Legend('Max Speed', AppColors.intensityHigh),
-                        ],
-                      ),
+                      const Row(children: [
+                        LegendItem(
+                            label: 'Avg Speed',
+                            color: AppColors.accent,
+                            shape: LegendShape.line),
+                        SizedBox(width: 16),
+                        LegendItem(
+                            label: 'Max Speed',
+                            color: AppColors.intensityHigh,
+                            shape: LegendShape.line),
+                      ]),
                       const SizedBox(height: 14),
                       TrendLineChart(
-                        data: analytics.avgSpeedTrend
-                            .asMap()
-                            .entries
-                            .map((e) => TimeSeriesPoint(
-                                e.key.toDouble(), e.value.value))
-                            .toList(),
+                        data: _series(
+                            a.avgSpeedTrend, buckets, provider.speedValue),
                         lineColor: AppColors.accent,
+                        yLabel: provider.speedUnit,
                       ),
                       const SizedBox(height: 8),
                       TrendLineChart(
-                        data: analytics.maxSpeedTrend
-                            .asMap()
-                            .entries
-                            .map((e) => TimeSeriesPoint(
-                                e.key.toDouble(), e.value.value))
-                            .toList(),
+                        data: _series(
+                            a.maxSpeedTrend, buckets, provider.speedValue),
                         lineColor: AppColors.intensityHigh,
+                        yLabel: provider.speedUnit,
                       ),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
+              gap,
 
               // Heart rate trends
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: _AnalyticsCard(
+                padding: pad,
+                child: SectionCard(
                   title: 'Heart rate trends',
-                  subtitle: 'Avg vs Max',
+                  subtitle: 'Avg vs Max (bpm)',
                   child: Column(
                     children: [
-                      Row(
-                        children: [
-                          _Legend('Avg HR', AppColors.intensityMedium),
-                          const SizedBox(width: 16),
-                          _Legend('Max HR', AppColors.intensityHigh),
-                        ],
-                      ),
+                      const Row(children: [
+                        LegendItem(
+                            label: 'Avg HR',
+                            color: AppColors.intensityMedium,
+                            shape: LegendShape.line),
+                        SizedBox(width: 16),
+                        LegendItem(
+                            label: 'Max HR',
+                            color: AppColors.intensityHigh,
+                            shape: LegendShape.line),
+                      ]),
                       const SizedBox(height: 14),
                       TrendLineChart(
-                        data: analytics.avgHeartRateTrend
-                            .asMap()
-                            .entries
-                            .map((e) => TimeSeriesPoint(
-                                e.key.toDouble(), e.value.value))
-                            .toList(),
+                        data: _series(a.avgHeartRateTrend, buckets),
                         lineColor: AppColors.intensityMedium,
+                        yLabel: 'bpm',
                       ),
                       const SizedBox(height: 8),
                       TrendLineChart(
-                        data: analytics.maxHeartRateTrend
-                            .asMap()
-                            .entries
-                            .map((e) => TimeSeriesPoint(
-                                e.key.toDouble(), e.value.value))
-                            .toList(),
+                        data: _series(a.maxHeartRateTrend, buckets),
                         lineColor: AppColors.intensityHigh,
+                        yLabel: 'bpm',
                       ),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
+              gap,
 
               // Intensity distribution
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: _AnalyticsCard(
-                  title: 'ML Intensity distribution',
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Stacked bar
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: SizedBox(
-                          height: 20,
-                          child: Row(
-                            children: [
-                              Flexible(
-                                flex: analytics.intensityLowPercent.toInt(),
-                                child: Container(color: AppColors.intensityLow),
-                              ),
-                              Flexible(
-                                flex: analytics.intensityMediumPercent.toInt(),
-                                child: Container(color: AppColors.intensityMedium),
-                              ),
-                              Flexible(
-                                flex: analytics.intensityHighPercent.toInt(),
-                                child: Container(color: AppColors.intensityHigh),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          _ZoneStat('Low', analytics.intensityLowPercent,
-                              AppColors.intensityLow),
-                          _ZoneStat('Medium', analytics.intensityMediumPercent,
-                              AppColors.intensityMedium),
-                          _ZoneStat('High', analytics.intensityHighPercent,
-                              AppColors.intensityHigh),
-                        ],
-                      ),
-                    ],
+                padding: pad,
+                child: SectionCard(
+                  title: 'ML intensity distribution',
+                  child: IntensityStackedBar(
+                    distribution: a.intensity,
+                    height: 20,
+                    large: true,
                   ),
                 ),
               ),
@@ -316,121 +278,24 @@ class AnalyticsScreen extends StatelessWidget {
   }
 }
 
-class _AnalyticsCard extends StatelessWidget {
-  final String title;
-  final String? subtitle;
-  final Widget child;
-
-  const _AnalyticsCard({
-    required this.title,
-    this.subtitle,
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: AppColors.cardSurface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              if (subtitle != null)
-                Text(
-                  subtitle!,
-                  style: const TextStyle(
-                    color: AppColors.textFaint,
-                    fontSize: 11,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          child,
-        ],
-      ),
-    );
-  }
-}
-
-class _Legend extends StatelessWidget {
-  final String label;
-  final Color color;
-  const _Legend(this.label, this.color);
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 24,
-          height: 3,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text(label,
-            style: const TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 11,
-                fontWeight: FontWeight.w500)),
-      ],
-    );
-  }
-}
-
-class _ZoneStat extends StatelessWidget {
-  final String label;
-  final double pct;
-  final Color color;
-  const _ZoneStat(this.label, this.pct, this.color);
+class _BigNumber extends StatelessWidget {
+  final String value;
+  final String caption;
+  const _BigNumber({required this.value, required this.caption});
 
   @override
   Widget build(BuildContext context) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-                width: 8,
-                height: 8,
-                decoration:
-                    BoxDecoration(color: color, shape: BoxShape.circle)),
-            const SizedBox(width: 4),
-            Text(label,
-                style: const TextStyle(
-                    color: AppColors.textMuted, fontSize: 11)),
-          ],
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(value, style: AppTextStyles.metricLarge),
         ),
-        const SizedBox(height: 4),
-        Text(
-          '${pct.toInt()}%',
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        Text(caption,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.body.copyWith(fontSize: 12)),
       ],
     );
   }

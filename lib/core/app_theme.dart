@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
@@ -19,20 +19,31 @@ class AppTheme {
         error: AppColors.intensityHigh,
       ),
       textTheme: interText.copyWith(
-        displayLarge: interText.displayLarge?.copyWith(color: AppColors.textPrimary),
-        displayMedium: interText.displayMedium?.copyWith(color: AppColors.textPrimary),
-        displaySmall: interText.displaySmall?.copyWith(color: AppColors.textPrimary),
-        headlineLarge: interText.headlineLarge?.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700),
-        headlineMedium: interText.headlineMedium?.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
-        headlineSmall: interText.headlineSmall?.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
-        titleLarge: interText.titleLarge?.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
-        titleMedium: interText.titleMedium?.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w500),
-        titleSmall: interText.titleSmall?.copyWith(color: AppColors.textMuted, fontWeight: FontWeight.w500),
+        displayLarge:
+            interText.displayLarge?.copyWith(color: AppColors.textPrimary),
+        displayMedium:
+            interText.displayMedium?.copyWith(color: AppColors.textPrimary),
+        displaySmall:
+            interText.displaySmall?.copyWith(color: AppColors.textPrimary),
+        headlineLarge: interText.headlineLarge?.copyWith(
+            color: AppColors.textPrimary, fontWeight: FontWeight.w700),
+        headlineMedium: interText.headlineMedium?.copyWith(
+            color: AppColors.textPrimary, fontWeight: FontWeight.w600),
+        headlineSmall: interText.headlineSmall?.copyWith(
+            color: AppColors.textPrimary, fontWeight: FontWeight.w600),
+        titleLarge: interText.titleLarge?.copyWith(
+            color: AppColors.textPrimary, fontWeight: FontWeight.w600),
+        titleMedium: interText.titleMedium?.copyWith(
+            color: AppColors.textPrimary, fontWeight: FontWeight.w500),
+        titleSmall: interText.titleSmall
+            ?.copyWith(color: AppColors.textMuted, fontWeight: FontWeight.w500),
         bodyLarge: interText.bodyLarge?.copyWith(color: AppColors.textPrimary),
         bodyMedium: interText.bodyMedium?.copyWith(color: AppColors.textMuted),
         bodySmall: interText.bodySmall?.copyWith(color: AppColors.textFaint),
-        labelLarge: interText.labelLarge?.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
-        labelMedium: interText.labelMedium?.copyWith(color: AppColors.textMuted),
+        labelLarge: interText.labelLarge?.copyWith(
+            color: AppColors.textPrimary, fontWeight: FontWeight.w600),
+        labelMedium:
+            interText.labelMedium?.copyWith(color: AppColors.textMuted),
         labelSmall: interText.labelSmall?.copyWith(color: AppColors.textFaint),
       ),
       cardTheme: CardThemeData(
@@ -92,8 +103,10 @@ class AppTheme {
           backgroundColor: AppColors.accent,
           foregroundColor: Colors.white,
           elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          textStyle: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 15),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          textStyle:
+              GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 15),
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
         ),
       ),
@@ -101,16 +114,22 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.accent,
           side: const BorderSide(color: AppColors.accent),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          textStyle: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 15),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          textStyle:
+              GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 15),
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
         ),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.cardSecondary,
         selectedColor: AppColors.accentSoft,
-        labelStyle: GoogleFonts.inter(color: AppColors.textMuted, fontSize: 13, fontWeight: FontWeight.w500),
-        secondaryLabelStyle: GoogleFonts.inter(color: AppColors.accent, fontSize: 13, fontWeight: FontWeight.w500),
+        labelStyle: GoogleFonts.inter(
+            color: AppColors.textMuted,
+            fontSize: 13,
+            fontWeight: FontWeight.w500),
+        secondaryLabelStyle: GoogleFonts.inter(
+            color: AppColors.accent, fontSize: 13, fontWeight: FontWeight.w500),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
         side: const BorderSide(color: AppColors.border),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

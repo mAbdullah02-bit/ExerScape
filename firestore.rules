@@ -1,0 +1,162 @@
+rules_version = '2';
+
+// ExerScape Firestore security rules.
+//
+// Data layout (see docs/DATA_CONTRACT.md):
+//   users/{uid}                                   profile + preferences
+//   users/{uid}/sessions/{sessionId}              workout summary (written by VR / demo tools)
+//   users/{uid}/sessions/{sessionId}/details/{d}  downsampled chart series
+//   users/{uid}/sessions/{sessionId}/telemetry/{c} raw sensor + ML prediction chunks
+//   users/{uid}/goals/{goalId}
+//   users/{uid}/achievements/{achievementId}
+//   users/{uid}/notifications/{notificationId}
+//   users/{uid}/devices/{deviceId}                linked VR headsets
+//   users/{uid}/weights/{entryId}                 weight log
+//   users/{uid}/media/avatar                      profile photo (small JPEG blob)
+//
+// Every document lives under the owner's uid, so the core rule is simply
+// "you can only touch your own tree". On top of that, documents written by
+// clients are validated so a buggy VR build cannot corrupt the history.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isNonNegNumber(v) {
+      return (v is int || v is float) && v >= 0;
+    }
+
+    function isOptionalNonNegInt(data, key) {
+      return !(key in data) || data[key] == null || (data[key] is int && data[key] >= 0);
+    }
+
+    function validProfile(d) {
+      return d.firstName is string && d.firstName.size() <= 60
+        && d.lastName is string && d.lastName.size() <= 60
+        && d.email is string
+        && (!('avatarInitials' in d) || (d.avatarInitials is string && d.avatarInitials.size() <= 2))
+        && (!('avatarStyle' in d) || (d.avatarStyle is int && d.avatarStyle >= 0 && d.avatarStyle <= 3))
+        && (!('heightCm' in d) || d.heightCm == null
+            || (isNonNegNumber(d.heightCm) && d.heightCm >= 50 && d.heightCm <= 260))
+        && (!('weightGoal' in d) || d.weightGoal == null || validWeightGoal(d.weightGoal));
+    }
+
+    function isWeightKg(v) {
+      return isNonNegNumber(v) && v >= 20 && v <= 400;
+    }
+
+    function validWeightGoal(g) {
+      return g is map && isWeightKg(g.startKg) && isWeightKg(g.targetKg)
+        && g.startedAt is timestamp;
+    }
+
+    function validSession(d, sessionId) {
+      return d.sessionId == sessionId
+        && d.schemaVersion is int
+        && d.routeId is string
+        && d.routeName is string && d.routeName.size() <= 80
+        && d.routeType in ['mountain', 'forest', 'road', 'city']
+        && d.startedAt is timestamp
+        && d.endedAt is timestamp
+        && d.endedAt >= d.startedAt
+        && d.durationSec is int && d.durationSec >= 0 && d.durationSec <= 86400
+        && isNonNegNumber(d.distanceKm) && d.distanceKm <= 1000
+        && isNonNegNumber(d.avgSpeedKmh) && d.avgSpeedKmh <= 150
+        && isNonNegNumber(d.maxSpeedKmh) && d.maxSpeedKmh <= 150
+        && isOptionalNonNegInt(d, 'avgHeartRate')
+        && isOptionalNonNegInt(d, 'maxHeartRate')
+        && isNonNegNumber(d.avgCadenceRpm)
+        && d.intensitySeconds is map
+        && d.intensitySeconds.low is int
+        && d.intensitySeconds.medium is int
+        && d.intensitySeconds.high is int
+        && d.dominantIntensity in ['low', 'medium', 'high']
+        && d.source in ['vr', 'simulator', 'demo'];
+    }
+
+    function validGoal(d) {
+      return d.type in ['distance', 'rides', 'activeTime']
+        && d.period in ['weekly', 'monthly']
+        && isNonNegNumber(d.target) && d.target > 0 && d.target <= 10000;
+    }
+
+    function validNotification(d) {
+      return d.title is string && d.title.size() <= 120
+        && d.body is string && d.body.size() <= 500
+        && d.read is bool
+        && d.type in ['session', 'goal', 'achievement', 'system'];
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validProfile(incoming());
+      allow delete: if false;
+
+      match /sessions/{sessionId} {
+        allow read, delete: if isOwner(uid);
+        // create + update are both allowed so the VR app can re-upload the same
+        // sessionId idempotently (offline retry) without creating duplicates.
+        allow create, update: if isOwner(uid) && validSession(incoming(), sessionId);
+
+        match /details/{docId} {
+          allow read, write: if isOwner(uid);
+        }
+        match /telemetry/{chunkId} {
+          allow read, write: if isOwner(uid);
+        }
+      }
+
+      match /goals/{goalId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validGoal(incoming());
+      }
+
+      match /achievements/{achievementId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && incoming().earnedAt is timestamp;
+        allow update: if false;
+      }
+
+      match /notifications/{notificationId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && validNotification(incoming());
+        // Only the read flag may change after creation.
+        allow update: if isOwner(uid)
+          && incoming().diff(resource.data).affectedKeys().hasOnly(['read']);
+      }
+
+      match /devices/{deviceId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /weights/{entryId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && incoming().keys().hasOnly(['kg', 'recordedAt'])
+          && isWeightKg(incoming().kg)
+          && incoming().recordedAt is timestamp;
+      }
+
+      // Profile photo. Stored in Firestore because Cloud Storage requires the
+      // Blaze plan for new projects; the app resizes it to ~384 px first.
+      match /media/{docId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && docId == 'avatar'
+          && incoming().image is bytes
+          && incoming().image.size() < 700 * 1024
+          && incoming().contentType in ['image/jpeg', 'image/png'];
+      }
+    }
+  }
+}

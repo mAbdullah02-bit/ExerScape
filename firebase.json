@@ -1,0 +1,26 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "exerscape-fyp-2026",
+          "appId": "1:302811327388:android:c22a30a19cdcf8149cb659",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "exerscape-fyp-2026",
+          "configurations": {
+            "android": "1:302811327388:android:c22a30a19cdcf8149cb659",
+            "ios": "1:302811327388:ios:433c4b60adc0cba19cb659"
+          }
+        }
+      }
+    }
+  }
+}

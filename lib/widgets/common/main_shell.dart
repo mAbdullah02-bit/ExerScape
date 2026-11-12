@@ -1,23 +1,79 @@
-﻿import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import '../../core/app_colors.dart';
+import 'dart:async';
 
-/// Bottom navigation shell that persists across main tabs
-class MainShell extends StatelessWidget {
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import '../../core/app_colors.dart';
+import '../../core/app_dimens.dart';
+import '../../core/app_strings.dart';
+import '../../models/app_notification.dart';
+import '../../providers/app_provider.dart';
+
+/// Bottom navigation shell that persists across main tabs. Also shows an
+/// in-app banner when a notification arrives (ride synced, goal hit...).
+class MainShell extends StatefulWidget {
   final Widget child;
   const MainShell({super.key, required this.child});
 
   static const _tabs = [
-    _NavTab(icon: Icons.home_rounded, label: 'Home', path: '/home'),
-    _NavTab(icon: Icons.history_rounded, label: 'History', path: '/history'),
-    _NavTab(icon: Icons.bar_chart_rounded, label: 'Analytics', path: '/analytics'),
-    _NavTab(icon: Icons.flag_rounded, label: 'Goals', path: '/goals'),
-    _NavTab(icon: Icons.person_rounded, label: 'Profile', path: '/profile'),
+    _NavTab(icon: Icons.home_rounded, label: AppStrings.navHome, path: '/home'),
+    _NavTab(
+        icon: Icons.history_rounded,
+        label: AppStrings.navHistory,
+        path: '/history'),
+    _NavTab(
+        icon: Icons.bar_chart_rounded,
+        label: AppStrings.navAnalytics,
+        path: '/analytics'),
+    _NavTab(
+        icon: Icons.flag_rounded, label: AppStrings.navGoals, path: '/goals'),
+    _NavTab(
+        icon: Icons.person_rounded,
+        label: AppStrings.navProfile,
+        path: '/profile'),
   ];
 
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<MainShell> {
+  StreamSubscription<AppNotification>? _sub;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sub ??=
+        context.read<AppProvider>().incomingNotifications.listen(_showBanner);
+  }
+
+  void _showBanner(AppNotification n) {
+    if (!mounted || !context.read<AppProvider>().pushNotifications) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.cardSecondary,
+        content: Text(n.title),
+        action: n.sessionId == null
+            ? null
+            : SnackBarAction(
+                label: 'View',
+                textColor: AppColors.accent,
+                onPressed: () => context.push('/detail/${n.sessionId}'),
+              ),
+      ));
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
   int _locationToTabIndex(String location) {
-    for (int i = 0; i < _tabs.length; i++) {
-      if (location.startsWith(_tabs[i].path)) return i;
+    for (int i = 0; i < MainShell._tabs.length; i++) {
+      if (location.startsWith(MainShell._tabs[i].path)) return i;
     }
     return 0;
   }
@@ -28,7 +84,7 @@ class MainShell extends StatelessWidget {
     final currentIndex = _locationToTabIndex(location);
 
     return Scaffold(
-      body: child,
+      body: widget.child,
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           color: AppColors.cardSurface,
@@ -37,14 +93,17 @@ class MainShell extends StatelessWidget {
         child: SafeArea(
           top: false,
           child: SizedBox(
-            height: 64,
+            height: AppDimens.navBarHeight,
             child: Row(
-              children: List.generate(_tabs.length, (i) {
-                final tab = _tabs[i];
+              children: List.generate(MainShell._tabs.length, (i) {
+                final tab = MainShell._tabs[i];
                 final isSelected = i == currentIndex;
                 return Expanded(
                   child: InkWell(
-                    onTap: () => context.go(tab.path),
+                    onTap: () {
+                      context.read<AppProvider>().setTabIndex(i);
+                      context.go(tab.path);
+                    },
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -56,7 +115,8 @@ class MainShell extends StatelessWidget {
                             color: isSelected
                                 ? AppColors.accentSoft
                                 : Colors.transparent,
-                            borderRadius: BorderRadius.circular(99),
+                            borderRadius:
+                                BorderRadius.circular(AppDimens.radiusPill),
                           ),
                           child: Icon(
                             tab.icon,
@@ -71,9 +131,8 @@ class MainShell extends StatelessWidget {
                           tab.label,
                           style: TextStyle(
                             fontSize: 10,
-                            fontWeight: isSelected
-                                ? FontWeight.w600
-                                : FontWeight.w400,
+                            fontWeight:
+                                isSelected ? FontWeight.w600 : FontWeight.w400,
                             color: isSelected
                                 ? AppColors.accent
                                 : AppColors.textFaint,

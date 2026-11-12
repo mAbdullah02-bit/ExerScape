@@ -1,16 +1,55 @@
-﻿import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../providers/app_provider.dart';
+import 'package:provider/provider.dart';
 import '../../core/app_colors.dart';
+import '../../core/app_config.dart';
+import '../../core/app_dimens.dart';
+import '../../core/app_text_styles.dart';
+import '../../core/formatters.dart';
+import '../../providers/app_provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../widgets/common/app_bottom_sheet.dart';
+import '../../widgets/common/confirm_dialog.dart';
+import '../../widgets/common/icon_stat.dart';
+import '../../widgets/common/settings_tile.dart';
+import '../../widgets/common/stat_strip.dart';
+import '../../widgets/common/user_avatar.dart';
+import '../../widgets/profile/demo_tools_card.dart';
+import '../../widgets/profile/profile_sheets.dart';
+import '../../widgets/profile/vr_device_card.dart';
+import '../../widgets/health/bmi_card.dart';
+import '../../widgets/health/weight_card.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
+
+  void _showHeadsetHelp(BuildContext context) {
+    showAppBottomSheet<void>(
+      context,
+      builder: (_) => const Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SheetHeader(title: 'Link your Meta Quest'),
+          Text(
+            '1. Open ExerScape on your Quest 2.\n'
+            '2. Sign in with the same email and password you use here.\n'
+            '3. Finish a ride — it uploads automatically and appears in History.\n\n'
+            'No internet on the headset? Rides are saved on the Quest and '
+            'sync the next time it is online.',
+            style: TextStyle(color: AppColors.textMuted, height: 1.6),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<AppProvider>();
     final user = provider.user;
+    final lifetime = provider.lifetime;
+    const pad = EdgeInsets.symmetric(horizontal: AppDimens.pagePadding);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -19,273 +58,138 @@ class ProfileScreen extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 24),
           child: Column(
             children: [
-              // Profile header
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-                child: Column(
-                  children: [
-                    Stack(
-                      children: [
-                        Container(
-                          width: 88,
-                          height: 88,
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFF3B5FCC), Color(0xFF2A4BAA)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                                color: AppColors.accentBorder, width: 2),
-                          ),
-                          child: Center(
-                            child: Text(
-                              user.avatarInitials,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 30,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          bottom: 0,
-                          right: 0,
-                          child: Container(
-                            width: 28,
-                            height: 28,
-                            decoration: BoxDecoration(
-                              color: AppColors.accent,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                  color: AppColors.background, width: 2),
-                            ),
-                            child: const Icon(Icons.edit_rounded,
-                                size: 14, color: Colors.white),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      user.fullName,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      user.email,
-                      style: const TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                ),
+              const SizedBox(height: 20),
+              UserAvatar(
+                initials: user.avatarInitials,
+                style: user.avatarStyle,
+                image: provider.avatarImage,
+                size: AppDimens.avatarLg,
+                showEditBadge: true,
+                onTap: () => showAvatarEditorSheet(context),
               ),
+              const SizedBox(height: 14),
+              Text(user.fullName, style: AppTextStyles.pageTitle),
+              const SizedBox(height: 4),
+              Text(user.email, style: AppTextStyles.body),
               const SizedBox(height: 24),
-
-              // Lifetime stats
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.cardSurface,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.border),
+                padding: pad,
+                child: StatStrip(dividerHeight: 40, children: [
+                  IconStat(
+                    icon: Icons.fitness_center_rounded,
+                    value: '${lifetime.totalRides}',
+                    label: 'Rides',
+                    iconSize: 20,
                   ),
-                  padding: const EdgeInsets.symmetric(
-                      vertical: 16, horizontal: 20),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      _LifetimeStat(
-                        label: 'Rides',
-                        value: '${user.totalRides}',
-                        icon: Icons.fitness_center_rounded,
-                      ),
-                      Container(
-                          width: 1,
-                          height: 40,
-                          color: AppColors.border),
-                      _LifetimeStat(
-                        label: 'Distance',
-                        value: '${user.totalDistanceKm} km',
-                        icon: Icons.straighten_rounded,
-                      ),
-                      Container(
-                          width: 1,
-                          height: 40,
-                          color: AppColors.border),
-                      _LifetimeStat(
-                        label: 'Hours',
-                        value: '${user.totalActiveHours}h',
-                        icon: Icons.timer_rounded,
-                      ),
-                    ],
+                  IconStat(
+                    icon: Icons.straighten_rounded,
+                    value: provider.formatDistance(lifetime.totalDistanceKm),
+                    label: 'Distance',
+                    iconSize: 20,
                   ),
-                ),
+                  IconStat(
+                    icon: Icons.timer_rounded,
+                    value: Formatters.hoursMinutes(lifetime.totalActiveTime),
+                    label: 'Active time',
+                    iconSize: 20,
+                  ),
+                ]),
               ),
               const SizedBox(height: 16),
-
-              // VR Device Connection card
+              const Padding(padding: pad, child: WeightCard()),
+              const SizedBox(height: 16),
+              const Padding(padding: pad, child: BmiCard()),
+              const SizedBox(height: 16),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.cardSurface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: user.vrDeviceConnected
-                          ? AppColors.successGreen.withValues(alpha: 0.3)
-                          : AppColors.border,
-                    ),
-                  ),
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(
-                          color: user.vrDeviceConnected
-                              ? AppColors.successGreenSoft
-                              : AppColors.cardSecondary,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Icon(
-                          Icons.vrpano_rounded,
-                          color: user.vrDeviceConnected
-                              ? AppColors.successGreen
-                              : AppColors.textFaint,
-                          size: 24,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              user.vrDeviceName,
-                              style: const TextStyle(
-                                color: AppColors.textPrimary,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Row(
-                              children: [
-                                Container(
-                                  width: 7,
-                                  height: 7,
-                                  decoration: BoxDecoration(
-                                    color: user.vrDeviceConnected
-                                        ? AppColors.successGreen
-                                        : AppColors.textFaint,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  user.vrDeviceConnected
-                                      ? 'Connected'
-                                      : 'Disconnected',
-                                  style: TextStyle(
-                                    color: user.vrDeviceConnected
-                                        ? AppColors.successGreen
-                                        : AppColors.textFaint,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(Icons.arrow_forward_ios_rounded,
-                          size: 14, color: AppColors.textFaint),
-                    ],
-                  ),
+                padding: pad,
+                child: VrDeviceCard(
+                  device: provider.primaryDevice,
+                  onTap: () => _showHeadsetHelp(context),
                 ),
               ),
               const SizedBox(height: 20),
-
-              // Settings list
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.cardSurface,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.border),
+                padding: pad,
+                child: SettingsGroup(children: [
+                  SettingsTile(
+                    icon: Icons.person_outline_rounded,
+                    label: 'Edit profile',
+                    onTap: () => showEditNameSheet(context),
                   ),
-                  child: Column(
-                    children: [
-                      _SettingsTile(
-                        icon: Icons.straighten_rounded,
-                        label: 'Units & Measurements',
-                        trailing: const Text(
-                          'Metric',
-                          style: TextStyle(
-                              color: AppColors.textFaint, fontSize: 13),
-                        ),
-                        onTap: () {},
-                      ),
-                      const Divider(height: 1, color: AppColors.border),
-                      _SettingsTile(
-                        icon: Icons.favorite_outlined,
-                        label: 'Heart Rate Zones',
-                        onTap: () {},
-                      ),
-                      const Divider(height: 1, color: AppColors.border),
-                      _SettingsTile(
-                        icon: Icons.notifications_outlined,
-                        label: 'Push Notifications',
-                        trailing: Switch(
-                          value: provider.pushNotifications,
-                          onChanged: (_) => provider.togglePushNotifications(),
-                          activeThumbColor: AppColors.accent,
-                          activeTrackColor: AppColors.accentSoft,
-                        ),
-                        onTap: null,
-                      ),
-                      const Divider(height: 1, color: AppColors.border),
-                      _SettingsTile(
-                        icon: Icons.dark_mode_outlined,
-                        label: 'Dark Mode',
-                        trailing: Switch(
-                          value: provider.isDarkMode,
-                          onChanged: (_) => provider.toggleDarkMode(),
-                          activeThumbColor: AppColors.accent,
-                          activeTrackColor: AppColors.accentSoft,
-                        ),
-                        onTap: null,
-                      ),
-                      const Divider(height: 1, color: AppColors.border),
-                      _SettingsTile(
-                        icon: Icons.security_rounded,
-                        label: 'Account Security',
-                        onTap: () {},
-                      ),
-                      const Divider(height: 1, color: AppColors.border),
-                      _SettingsTile(
-                        icon: Icons.logout_rounded,
-                        label: 'Log Out',
-                        labelColor: AppColors.intensityHigh,
-                        iconColor: AppColors.intensityHigh,
-                        onTap: () => context.go('/login'),
-                      ),
-                    ],
+                  SettingsTile(
+                    icon: Icons.emoji_events_outlined,
+                    label: 'Achievements',
+                    trailing: Text(
+                      '${provider.milestones.length}/${provider.achievements.length}',
+                      style: const TextStyle(
+                          color: AppColors.textFaint, fontSize: 13),
+                    ),
+                    onTap: () => context.push('/achievements'),
+                  ),
+                  SettingsTile(
+                    icon: Icons.straighten_rounded,
+                    label: 'Units & Measurements',
+                    trailing: Text(
+                      provider.selectedUnit,
+                      style: const TextStyle(
+                          color: AppColors.textFaint, fontSize: 13),
+                    ),
+                    onTap: () => context.push('/units'),
+                  ),
+                  SettingsTile(
+                    icon: Icons.notifications_outlined,
+                    label: 'In-app alerts',
+                    subtitle: 'Banner when a ride syncs or a goal is hit',
+                    trailing: Switch(
+                      value: provider.pushNotifications,
+                      onChanged: (_) => provider.togglePushNotifications(),
+                      activeThumbColor: AppColors.accent,
+                      activeTrackColor: AppColors.accentSoft,
+                    ),
+                  ),
+                  SettingsTile(
+                    icon: Icons.security_rounded,
+                    label: 'Account Security',
+                    onTap: () => context.push('/account-security'),
+                  ),
+                  SettingsTile(
+                    icon: Icons.logout_rounded,
+                    label: 'Log Out',
+                    labelColor: AppColors.intensityHigh,
+                    iconColor: AppColors.intensityHigh,
+                    onTap: () async {
+                      final ok = await showConfirmDialog(
+                        context,
+                        title: 'Log out?',
+                        message:
+                            'Your rides stay safe in the cloud. Sign in again any time.',
+                        confirmLabel: 'Log out',
+                      );
+                      if (ok && context.mounted) {
+                        await context.read<AuthProvider>().signOut();
+                      }
+                    },
+                  ),
+                ]),
+              ),
+              if (AppConfig.enableDemoTools) ...[
+                const SizedBox(height: 24),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(
+                      AppDimens.pagePadding + 4, 0, AppDimens.pagePadding, 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text('DEMO TOOLS', style: AppTextStyles.overline),
                   ),
                 ),
+                const Padding(padding: pad, child: DemoToolsCard()),
+              ],
+              const SizedBox(height: 16),
+              Text(
+                AppConfig.activeBackend == BackendMode.firebase
+                    ? 'Connected to Firebase'
+                    : 'Offline mock mode',
+                style: AppTextStyles.captionFaint,
               ),
             ],
           ),
@@ -294,90 +198,3 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 }
-
-class _LifetimeStat extends StatelessWidget {
-  final String label;
-  final String value;
-  final IconData icon;
-
-  const _LifetimeStat({
-    required this.label,
-    required this.value,
-    required this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Icon(icon, color: AppColors.accent, size: 20),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: const TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        Text(
-          label,
-          style: const TextStyle(
-            color: AppColors.textMuted,
-            fontSize: 11,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _SettingsTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color? labelColor;
-  final Color? iconColor;
-  final Widget? trailing;
-  final VoidCallback? onTap;
-
-  const _SettingsTile({
-    required this.icon,
-    required this.label,
-    this.labelColor,
-    this.iconColor,
-    this.trailing,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            Icon(icon,
-                color: iconColor ?? AppColors.textMuted, size: 20),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: labelColor ?? AppColors.textPrimary,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-            trailing ??
-                const Icon(Icons.arrow_forward_ios_rounded,
-                    size: 14, color: AppColors.textFaint),
-          ],
-        ),
-      ),
-    );
-  }
-}
-

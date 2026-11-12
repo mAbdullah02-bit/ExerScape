@@ -1,5 +1,6 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
+import 'square_icon_button.dart';
 
 /// Reusable page header with title, subtitle, and optional actions
 class PageHeader extends StatelessWidget {
@@ -26,20 +27,9 @@ class PageHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (showBackButton)
-            GestureDetector(
-              onTap: () => Navigator.of(context).pop(),
-              child: Container(
-                width: 36,
-                height: 36,
-                margin: const EdgeInsets.only(right: 12, top: 2),
-                decoration: BoxDecoration(
-                  color: AppColors.cardSurface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: const Icon(Icons.arrow_back_ios_new_rounded,
-                    size: 16, color: AppColors.textMuted),
-              ),
+            Padding(
+              padding: const EdgeInsets.only(right: 12, top: 2),
+              child: SquareIconButton.back(context),
             ),
           if (leading != null) ...[leading!, const SizedBox(width: 12)],
           Expanded(

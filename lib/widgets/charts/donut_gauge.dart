@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 
 /// Circular progress donut gauge with center text
@@ -44,14 +45,15 @@ class DonutGauge extends StatelessWidget {
                   letterSpacing: -0.5,
                 ),
               ),
-              Text(
-                centerLabel,
-                style: TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: size * 0.1,
-                  fontWeight: FontWeight.w500,
+              if (centerLabel.isNotEmpty)
+                Text(
+                  centerLabel,
+                  style: TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: size * 0.1,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -100,8 +102,10 @@ class _DonutPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
 
-    const startAngle = -3.14159 / 2; // Start at top
-    final sweepAngle = 2 * 3.14159 * progress;
+    const startAngle = -math.pi / 2; // Start at top
+    final safe = progress.isNaN ? 0.0 : progress.clamp(0.0, 1.0);
+    if (safe == 0) return;
+    final sweepAngle = 2 * math.pi * safe;
 
     canvas.drawArc(rect, startAngle, sweepAngle, false, glowPaint);
     canvas.drawArc(rect, startAngle, sweepAngle, false, arcPaint);

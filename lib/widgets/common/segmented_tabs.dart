@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
 
 /// Segmented control / filter tabs (All, Week, Month, Year etc.)
@@ -35,13 +35,18 @@ class SegmentedTabs extends StatelessWidget {
                 color: isSelected ? AppColors.cardSurface : Colors.transparent,
                 borderRadius: BorderRadius.circular(8),
                 boxShadow: isSelected
-                    ? [BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 4)]
+                    ? [
+                        BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.15),
+                            blurRadius: 4)
+                      ]
                     : null,
               ),
               child: Text(
                 tab,
                 style: TextStyle(
-                  color: isSelected ? AppColors.textPrimary : AppColors.textMuted,
+                  color:
+                      isSelected ? AppColors.textPrimary : AppColors.textMuted,
                   fontSize: 13,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                 ),

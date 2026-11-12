@@ -1,7 +1,7 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'dart:math' as math;
 import '../../core/app_colors.dart';
-import '../../models/workout_session.dart';
+import '../../models/route_type.dart';
 
 /// Route thumbnail custom painter with scenic landscape backgrounds
 class RouteThumb extends StatelessWidget {
@@ -42,28 +42,33 @@ class _RouteThumbPainter extends CustomPainter {
     switch (routeType) {
       case RouteType.mountain:
         _paintMountain(canvas, size);
-      case RouteType.coast:
-        _paintCoast(canvas, size);
       case RouteType.forest:
         _paintForest(canvas, size);
-      case RouteType.desert:
-        _paintDesert(canvas, size);
+      case RouteType.road:
+        _paintRoad(canvas, size);
+      case RouteType.city:
+        _paintCity(canvas, size);
     }
     _paintRoute(canvas, size);
   }
 
+  void _sky(Canvas canvas, Size size, List<Color> colors) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: colors,
+        ).createShader(rect),
+    );
+  }
+
   void _paintMountain(Canvas canvas, Size size) {
-    // Sky gradient
-    final skyPaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFF1A2D5A), Color(0xFF2A4B8A)],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), skyPaint);
+    _sky(canvas, size, const [Color(0xFF1A2D5A), Color(0xFF2A4B8A)]);
 
     // Background mountain
-    final bgMtnPaint = Paint()..color = const Color(0xFF1E3875);
     final bgPath = Path()
       ..moveTo(0, size.height * 0.75)
       ..lineTo(size.width * 0.3, size.height * 0.3)
@@ -72,10 +77,9 @@ class _RouteThumbPainter extends CustomPainter {
       ..lineTo(size.width, size.height)
       ..lineTo(0, size.height)
       ..close();
-    canvas.drawPath(bgPath, bgMtnPaint);
+    canvas.drawPath(bgPath, Paint()..color = const Color(0xFF1E3875));
 
-    // Foreground mountain with snow
-    final fgMtnPaint = Paint()..color = const Color(0xFF243E72);
+    // Foreground mountain
     final fgPath = Path()
       ..moveTo(0, size.height * 0.85)
       ..lineTo(size.width * 0.2, size.height * 0.42)
@@ -85,146 +89,130 @@ class _RouteThumbPainter extends CustomPainter {
       ..lineTo(size.width, size.height)
       ..lineTo(0, size.height)
       ..close();
-    canvas.drawPath(fgPath, fgMtnPaint);
+    canvas.drawPath(fgPath, Paint()..color = const Color(0xFF243E72));
 
     // Snow cap
-    final snowPaint = Paint()..color = Colors.white.withValues(alpha: 0.85);
     final snowPath = Path()
       ..moveTo(size.width * 0.5, size.height * 0.18)
       ..lineTo(size.width * 0.42, size.height * 0.32)
       ..lineTo(size.width * 0.5, size.height * 0.3)
       ..lineTo(size.width * 0.58, size.height * 0.32)
       ..close();
-    canvas.drawPath(snowPath, snowPaint);
+    canvas.drawPath(
+        snowPath, Paint()..color = Colors.white.withValues(alpha: 0.85));
 
     // Ground
-    final groundPaint = Paint()..color = const Color(0xFF1A2E55);
     canvas.drawRect(
       Rect.fromLTWH(0, size.height * 0.85, size.width, size.height * 0.15),
-      groundPaint,
+      Paint()..color = const Color(0xFF1A2E55),
     );
-  }
-
-  void _paintCoast(Canvas canvas, Size size) {
-    // Sky
-    final skyPaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFF1A3A6B), Color(0xFF2D6B9E)],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), skyPaint);
-
-    // Ocean
-    final oceanPaint = Paint()..color = const Color(0xFF1A4D7A);
-    canvas.drawRect(
-      Rect.fromLTWH(0, size.height * 0.55, size.width, size.height * 0.3),
-      oceanPaint,
-    );
-
-    // Beach/shore
-    final sandPaint = Paint()..color = const Color(0xFF3D5A80);
-    final shorePath = Path()
-      ..moveTo(0, size.height * 0.75)
-      ..quadraticBezierTo(
-        size.width * 0.5, size.height * 0.68,
-        size.width, size.height * 0.75,
-      )
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(shorePath, sandPaint);
-
-    // Wave lines
-    final wavePaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.2)
-      ..strokeWidth = 1.5
-      ..style = PaintingStyle.stroke;
-    for (int i = 0; i < 3; i++) {
-      final y = size.height * (0.58 + i * 0.04);
-      final wavePath = Path()
-        ..moveTo(0, y)
-        ..quadraticBezierTo(size.width * 0.25, y - 3, size.width * 0.5, y)
-        ..quadraticBezierTo(size.width * 0.75, y + 3, size.width, y);
-      canvas.drawPath(wavePath, wavePaint);
-    }
   }
 
   void _paintForest(Canvas canvas, Size size) {
-    // Sky
-    final skyPaint = Paint()..color = const Color(0xFF1A2E1A);
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height * 0.4), skyPaint);
+    // Full-height background so no gap shows between sky and floor.
+    _sky(canvas, size, const [Color(0xFF14261A), Color(0xFF1E3A24)]);
 
     // Forest floor
-    final floorPaint = Paint()..color = const Color(0xFF1A2E1A);
     canvas.drawRect(
       Rect.fromLTWH(0, size.height * 0.75, size.width, size.height * 0.25),
-      floorPaint,
+      Paint()..color = const Color(0xFF16281A),
     );
 
-    // Trees
+    // Trees scale with the thumbnail size.
     final treePaint = Paint()..color = const Color(0xFF2D5A2D);
     final treeDarkPaint = Paint()..color = const Color(0xFF1E3D1E);
-    final treePositions = [0.1, 0.3, 0.5, 0.7, 0.9, 0.0, 0.2, 0.6, 0.85];
-    final treeHeights = [0.65, 0.5, 0.7, 0.55, 0.6, 0.72, 0.48, 0.63, 0.57];
+    final halfWidth = size.width * 0.085;
+    const treePositions = [0.1, 0.3, 0.5, 0.7, 0.9, 0.0, 0.2, 0.6, 0.85];
+    const treeHeights = [0.65, 0.5, 0.7, 0.55, 0.6, 0.72, 0.48, 0.63, 0.57];
     for (int i = 0; i < treePositions.length; i++) {
       final x = size.width * treePositions[i];
       final treeH = size.height * treeHeights[i];
       final baseY = size.height * 0.8;
-      final p = i.isEven ? treePaint : treeDarkPaint;
       final treePath = Path()
         ..moveTo(x, baseY - treeH)
-        ..lineTo(x - 12, baseY)
-        ..lineTo(x + 12, baseY)
+        ..lineTo(x - halfWidth, baseY)
+        ..lineTo(x + halfWidth, baseY)
         ..close();
-      canvas.drawPath(treePath, p);
+      canvas.drawPath(treePath, i.isEven ? treePaint : treeDarkPaint);
     }
   }
 
-  void _paintDesert(Canvas canvas, Size size) {
-    // Sky gradient
-    final skyPaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFF3D2B1A), Color(0xFF7A4A1E)],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), skyPaint);
+  void _paintRoad(Canvas canvas, Size size) {
+    _sky(canvas, size, const [Color(0xFF1A3A6B), Color(0xFF3A5F8F)]);
 
-    // Sun
-    final sunPaint = Paint()..color = const Color(0xFFFFA040).withValues(alpha: 0.7);
-    canvas.drawCircle(
-      Offset(size.width * 0.75, size.height * 0.25),
-      size.width * 0.1,
-      sunPaint,
+    // Rolling hills
+    final hills = Path()
+      ..moveTo(0, size.height * 0.55)
+      ..quadraticBezierTo(size.width * 0.3, size.height * 0.4, size.width * 0.6,
+          size.height * 0.52)
+      ..quadraticBezierTo(
+          size.width * 0.85, size.height * 0.6, size.width, size.height * 0.5)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(hills, Paint()..color = const Color(0xFF24476B));
+
+    // Road in perspective
+    final road = Path()
+      ..moveTo(size.width * 0.46, size.height * 0.55)
+      ..lineTo(size.width * 0.54, size.height * 0.55)
+      ..lineTo(size.width * 0.85, size.height)
+      ..lineTo(size.width * 0.15, size.height)
+      ..close();
+    canvas.drawPath(road, Paint()..color = const Color(0xFF1B2A40));
+
+    // Centre dashes
+    final dash = Paint()
+      ..color = Colors.white.withValues(alpha: 0.55)
+      ..strokeWidth = math.max(1.0, size.width * 0.012);
+    for (var i = 0; i < 4; i++) {
+      final t0 = 0.6 + i * 0.1;
+      canvas.drawLine(Offset(size.width * 0.5, size.height * t0),
+          Offset(size.width * 0.5, size.height * (t0 + 0.05)), dash);
+    }
+  }
+
+  void _paintCity(Canvas canvas, Size size) {
+    _sky(canvas, size, const [Color(0xFF231B4A), Color(0xFF3A2D6B)]);
+
+    // Skyline
+    const buildings = [
+      (0.00, 0.12, 0.45),
+      (0.12, 0.10, 0.30),
+      (0.22, 0.14, 0.55),
+      (0.36, 0.10, 0.38),
+      (0.46, 0.16, 0.62),
+      (0.62, 0.12, 0.42),
+      (0.74, 0.14, 0.52),
+      (0.88, 0.12, 0.35),
+    ];
+    final body = Paint()..color = const Color(0xFF1C1A3A);
+    final window = Paint()
+      ..color = const Color(0xFFFFC66B).withValues(alpha: 0.6);
+    for (final (x, w, h) in buildings) {
+      final rect = Rect.fromLTWH(size.width * x, size.height * (0.8 - h),
+          size.width * w, size.height * h);
+      canvas.drawRect(rect, body);
+      // A few lit windows
+      final cell = size.width * 0.025;
+      for (var wy = rect.top + cell;
+          wy < rect.bottom - cell;
+          wy += cell * 2.2) {
+        for (var wx = rect.left + cell * 0.8;
+            wx < rect.right - cell;
+            wx += cell * 1.8) {
+          if (((wx * 7 + wy * 3).floor() % 3) == 0) {
+            canvas.drawRect(Rect.fromLTWH(wx, wy, cell * 0.8, cell), window);
+          }
+        }
+      }
+    }
+
+    // Street
+    canvas.drawRect(
+      Rect.fromLTWH(0, size.height * 0.8, size.width, size.height * 0.2),
+      Paint()..color = const Color(0xFF151329),
     );
-
-    // Dunes
-    final dunePaint = Paint()..color = const Color(0xFF6B4C1A);
-    final dunePath = Path()
-      ..moveTo(0, size.height)
-      ..quadraticBezierTo(
-        size.width * 0.3, size.height * 0.4,
-        size.width * 0.6, size.height * 0.6,
-      )
-      ..quadraticBezierTo(
-        size.width * 0.8, size.height * 0.75,
-        size.width, size.height * 0.5,
-      )
-      ..lineTo(size.width, size.height)
-      ..close();
-    canvas.drawPath(dunePath, dunePaint);
-
-    final dunePaint2 = Paint()..color = const Color(0xFF8B6230);
-    final dunePath2 = Path()
-      ..moveTo(0, size.height)
-      ..quadraticBezierTo(
-        size.width * 0.5, size.height * 0.5,
-        size.width, size.height * 0.65,
-      )
-      ..lineTo(size.width, size.height)
-      ..close();
-    canvas.drawPath(dunePath2, dunePaint2);
   }
 
   void _paintRoute(Canvas canvas, Size size) {
@@ -235,23 +223,14 @@ class _RouteThumbPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
 
-    // Simple curved route path
     final routePath = Path()
       ..moveTo(size.width * 0.1, size.height * 0.85)
-      ..cubicTo(
-        size.width * 0.2, size.height * 0.7,
-        size.width * 0.4, size.height * 0.6,
-        size.width * 0.5, size.height * 0.5,
-      )
-      ..cubicTo(
-        size.width * 0.65, size.height * 0.4,
-        size.width * 0.8, size.height * 0.35,
-        size.width * 0.9, size.height * 0.25,
-      );
+      ..cubicTo(size.width * 0.2, size.height * 0.7, size.width * 0.4,
+          size.height * 0.6, size.width * 0.5, size.height * 0.5)
+      ..cubicTo(size.width * 0.65, size.height * 0.4, size.width * 0.8,
+          size.height * 0.35, size.width * 0.9, size.height * 0.25);
 
-    // Draw dashed
-    final pathMetrics = routePath.computeMetrics();
-    for (final metric in pathMetrics) {
+    for (final metric in routePath.computeMetrics()) {
       double dist = 0;
       const dashLen = 5.0;
       const gapLen = 4.0;
@@ -263,27 +242,18 @@ class _RouteThumbPainter extends CustomPainter {
     }
 
     // End waypoint glow
-    final glowPaint = Paint()
-      ..color = AppColors.accent.withValues(alpha: 0.3)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+    final end = Offset(size.width * 0.9, size.height * 0.25);
     canvas.drawCircle(
-      Offset(size.width * 0.9, size.height * 0.25),
-      7,
-      glowPaint,
-    );
-    final dotPaint = Paint()..color = AppColors.accent;
-    canvas.drawCircle(
-      Offset(size.width * 0.9, size.height * 0.25),
-      4,
-      dotPaint,
-    );
-    canvas.drawCircle(
-      Offset(size.width * 0.9, size.height * 0.25),
-      2,
-      Paint()..color = Colors.white,
-    );
+        end,
+        7,
+        Paint()
+          ..color = AppColors.accent.withValues(alpha: 0.3)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
+    canvas.drawCircle(end, 4, Paint()..color = AppColors.accent);
+    canvas.drawCircle(end, 2, Paint()..color = Colors.white);
   }
 
   @override
-  bool shouldRepaint(covariant _RouteThumbPainter old) => old.routeType != routeType;
+  bool shouldRepaint(covariant _RouteThumbPainter old) =>
+      old.routeType != routeType;
 }

@@ -1,6 +1,8 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
-import '../../models/workout_session.dart';
+import '../../models/session_details.dart';
+import '../../models/intensity_level.dart';
+import '../common/legend_item.dart';
 
 /// ML intensity timeline with colored segments (Low/Medium/High)
 class IntensityTimeline extends StatelessWidget {
@@ -31,37 +33,15 @@ class IntensityTimeline extends StatelessWidget {
         const SizedBox(height: 10),
         Row(
           children: [
-            _legend('Low', AppColors.intensityLow),
-            const SizedBox(width: 16),
-            _legend('Medium', AppColors.intensityMedium),
-            const SizedBox(width: 16),
-            _legend('High', AppColors.intensityHigh),
+            for (final level in IntensityLevel.values) ...[
+              LegendItem(
+                label: level.label,
+                color: AppColors.intensity(level),
+                shape: LegendShape.square,
+              ),
+              const SizedBox(width: 16),
+            ],
           ],
-        ),
-      ],
-    );
-  }
-
-  Widget _legend(String label, Color color) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(3),
-          ),
-        ),
-        const SizedBox(width: 5),
-        Text(
-          label,
-          style: const TextStyle(
-            color: AppColors.textMuted,
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
-          ),
         ),
       ],
     );
@@ -74,21 +54,18 @@ class _TimelinePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = AppColors.chartTrack);
     for (final seg in segments) {
-      final color = switch (seg.level) {
-        IntensityLevel.low => AppColors.intensityLow,
-        IntensityLevel.medium => AppColors.intensityMedium,
-        IntensityLevel.high => AppColors.intensityHigh,
-      };
       final x1 = size.width * seg.startPercent;
       final x2 = size.width * seg.endPercent;
       canvas.drawRect(
         Rect.fromLTWH(x1, 0, x2 - x1, size.height),
-        Paint()..color = color,
+        Paint()..color = AppColors.intensity(seg.level),
       );
     }
   }
 
   @override
-  bool shouldRepaint(covariant _TimelinePainter old) => old.segments != segments;
+  bool shouldRepaint(covariant _TimelinePainter old) =>
+      old.segments != segments;
 }

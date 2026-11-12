@@ -1,42 +1,24 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../../core/app_colors.dart';
-import '../../models/workout_session.dart';
+import '../../models/intensity_level.dart';
+import 'pill_label.dart';
 
-/// Intensity level badge pill (Low / Medium / High)
+/// Intensity level badge pill (Low / Medium / High).
+/// A null [level] means the ride was not classified (no heart-rate data).
 class IntensityBadge extends StatelessWidget {
-  final IntensityLevel level;
+  final IntensityLevel? level;
   final double fontSize;
 
   const IntensityBadge({super.key, required this.level, this.fontSize = 11});
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (level) {
-      IntensityLevel.low => AppColors.intensityLow,
-      IntensityLevel.medium => AppColors.intensityMedium,
-      IntensityLevel.high => AppColors.intensityHigh,
-    };
-    final label = switch (level) {
-      IntensityLevel.low => 'Low',
-      IntensityLevel.medium => 'Medium',
-      IntensityLevel.high => 'High',
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: color,
-          fontSize: fontSize,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.2,
-        ),
-      ),
+    final l = level;
+    return PillLabel(
+      text: l?.label ?? 'No HR',
+      color: l == null ? AppColors.textFaint : AppColors.intensity(l),
+      fontSize: fontSize,
+      outlined: true,
     );
   }
 }
